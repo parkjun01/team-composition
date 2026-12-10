@@ -8,168 +8,232 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- 앱 설치(PWA) -->
     <link rel="manifest" href="/manifest.webmanifest">
-    <meta name="theme-color" content="#ea580c">
+    <meta name="theme-color" content="#ffffff">
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="공강전도">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <!-- 디자인 시스템 (토스 스타일) -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Pretendard Variable"', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'] } } } };
+    </script>
+    <style type="text/tailwindcss">
+        @layer base {
+            :root {
+                --bg: #f2f4f6; --card: #ffffff; --t1: #191f28; --t2: #4e5968; --t3: #8b95a1; --t4: #b0b8c1;
+                --line: #e5e8eb; --fill: #f2f4f6; --fill2: #e5e8eb;
+                --accent: #f97316; --accent-press: #ea580c; --accent-weak: #fff1e6; --accent-text: #e25c00;
+                --danger: #f04452; --danger-weak: #ffeeee; --ok: #03b26c;
+            }
+            html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+            body { background: var(--bg); color: var(--t1); font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif; letter-spacing: -0.01em; }
+            textarea { white-space: pre-wrap; }
+            input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+            input[type=number] { -moz-appearance: textfield; }
+        }
+        @layer components {
+            .app-bar { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,.92); backdrop-filter: saturate(180%) blur(12px); -webkit-backdrop-filter: saturate(180%) blur(12px); padding-top: env(safe-area-inset-top); }
+            .app-bar-inner { max-width: 640px; margin: 0 auto; height: 56px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+            .app-title { font-size: 17px; font-weight: 700; color: var(--t1); display: flex; align-items: center; gap: 8px; }
+            .app-title img { width: 24px; height: 24px; border-radius: 7px; }
+            .page { max-width: 640px; margin: 0 auto; padding: 8px 16px 40px; }
+            .hero { padding: 20px 8px 20px; }
+            .hero h1 { font-size: 26px; line-height: 1.35; font-weight: 700; letter-spacing: -0.02em; color: var(--t1); }
+            .hero p { margin-top: 8px; font-size: 15px; color: var(--t3); line-height: 1.5; }
+            .card { background: var(--card); border-radius: 24px; padding: 24px 20px; margin-bottom: 12px; }
+            .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+            .card-title { font-size: 19px; font-weight: 700; color: var(--t1); letter-spacing: -0.02em; }
+            .card-sub { font-size: 14px; color: var(--t3); margin-top: 4px; line-height: 1.5; }
+            .label { display: block; font-size: 14px; font-weight: 600; color: var(--t2); margin-bottom: 8px; }
+            .helper { font-size: 13px; color: var(--t3); margin-top: 8px; line-height: 1.55; }
+            .field { width: 100%; background: var(--fill); border: 0; border-radius: 14px; padding: 14px 16px; font-size: 16px; color: var(--t1); outline: none; transition: box-shadow .15s, background .15s; }
+            .field::placeholder { color: var(--t4); }
+            .field:focus { background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
+            textarea.field { resize: none; line-height: 1.6; }
+            .field-num { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; padding: 10px 12px; font-size: 16px; border-radius: 12px; }
+            .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; border-radius: 14px; transition: transform .1s, background-color .15s, opacity .15s; cursor: pointer; user-select: none; white-space: nowrap; }
+            .btn:active { transform: scale(.97); }
+            .btn:disabled { opacity: .4; cursor: default; transform: none; }
+            .btn-primary { background-color: var(--accent); color: #fff; }
+            .btn-primary:hover { background-color: var(--accent-press); }
+            .btn-weak { background-color: var(--accent-weak); color: var(--accent-text); }
+            .btn-gray { background-color: var(--fill); color: var(--t2); }
+            .btn-gray:hover { background-color: var(--fill2); }
+            .btn-danger-weak { background-color: var(--danger-weak); color: var(--danger); }
+            .btn-lg { width: 100%; height: 56px; font-size: 17px; border-radius: 16px; }
+            .btn-md { height: 48px; padding: 0 18px; font-size: 15px; }
+            .btn-sm { height: 34px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
+            .btn-text { background: transparent; color: var(--t3); font-size: 14px; font-weight: 500; padding: 6px 8px; border-radius: 8px; }
+            .btn-text:hover { background: var(--fill); }
+            .btn.is-done { background-color: #e5f8ef; color: var(--ok); }
+            .icon-btn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--t2); background: transparent; }
+            .icon-btn:hover { background: var(--fill); }
+            .pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+            .install-pill { background-color: var(--accent-weak); color: var(--accent-text); }
+            .seg { display: flex; background: var(--fill); border-radius: 14px; padding: 4px; gap: 4px; }
+            .seg button { flex: 1; height: 40px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--t3); transition: all .15s; }
+            .seg button.is-active { background-color: #fff; color: var(--t1); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+            .output { width: 100%; background: var(--fill); border: 0; border-radius: 16px; padding: 18px; font-size: 15px; line-height: 1.75; color: var(--t1); resize: none; outline: none; }
+            .empty { border-radius: 16px; background: var(--fill); padding: 40px 20px; text-align: center; color: var(--t3); font-size: 15px; line-height: 1.6; }
+            .notice { border-radius: 16px; padding: 16px; font-size: 14px; line-height: 1.6; }
+            .notice-danger { background: var(--danger-weak); color: #c0303c; }
+            .notice-info { background: var(--fill); color: var(--t2); }
+            .chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 10px; background: var(--fill); font-size: 14px; color: var(--t1); }
+            .divider { height: 1px; background: var(--line); margin: 20px 0; }
+            .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+            .row-label { width: 44px; flex-shrink: 0; font-size: 15px; font-weight: 600; color: var(--t2); }
+            details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+            details.fold > summary::-webkit-details-marker { display: none; }
+            details.fold > summary .chev { transition: transform .2s; color: var(--t4); }
+            details.fold[open] > summary .chev { transform: rotate(180deg); }
+            .bottom-cta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, rgba(242,244,246,0), var(--bg) 32%); }
+            .bottom-cta-inner { max-width: 608px; margin: 0 auto; }
+            .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+            .sheet { background: #fff; width: 100%; max-width: 640px; max-height: 90vh; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; overflow: hidden; animation: sheet-up .25s ease-out; padding-bottom: env(safe-area-inset-bottom); }
+            .sheet-handle { width: 40px; height: 4px; border-radius: 99px; background: var(--fill2); margin: 10px auto 0; }
+            @media (min-width: 768px) { .sheet-backdrop { align-items: center; } .sheet { border-radius: 24px; padding-bottom: 0; } .sheet-handle { display: none; } }
+            @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+            .toast-pill { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; background: #333d4b; color: #fff; padding: 13px 20px; border-radius: 16px; font-size: 15px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; align-items: center; gap: 8px; white-space: nowrap; max-width: calc(100vw - 32px); transition: opacity .25s, transform .25s; }
+        }
+    </style>
 </head>
-<body class="min-h-screen bg-orange-50 p-4 md:p-8 font-sans text-gray-800">
-    <div class="max-w-5xl mx-auto space-y-6">
-        
-        <div class="text-center space-y-2 mb-8">
-            <h1 class="text-3xl md:text-4xl font-bold text-orange-600 flex items-center justify-center gap-2">
-                🔥🏃🏻‍♂️ 공강전도 짝 만들기 🏃🏻‍♀️🔥
-            </h1>
-            <p class="text-gray-600">이름, 성별, 시간을 입력하면 조건에 맞춰 자동으로 조를 편성해줍니다.</p>
+<body class="min-h-screen">
+    <header class="app-bar">
+        <div class="app-bar-inner">
+            <div class="app-title"><img src="/icons/icon-192.png" alt="">공강전도 짝 만들기</div>
+            <div class="flex items-center gap-1">
+                <button id="pwaInstallBtn" type="button" class="pill install-pill" style="display:none">앱 설치</button>
+                <button id="openModalBtn" type="button" class="btn btn-text" style="color:var(--t2);font-weight:600">명단 관리</button>
+            </div>
         </div>
+    </header>
 
-        <div class="grid md:grid-cols-2 gap-6">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-orange-100 flex flex-col h-full">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-lg font-bold flex items-center gap-2">
-                        📝 데이터 입력
-                    </h2>
-                    <div class="flex flex-wrap gap-2 justify-end">
-                        <button id="openModalBtn" class="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 px-3 py-1 rounded-full transition-colors font-bold shadow-sm">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M15 2H9a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1Z"/></svg>
-                            사전 명단 설정
-                        </button>
-                    </div>
-                </div>
+    <main class="page" style="padding-bottom:120px">
+        <section class="hero">
+            <h1>공강 시간을 붙여넣으면<br>전도 짝을 지어드릴게요</h1>
+            <p>성별과 겹치는 시간을 보고 2~3명씩 자동으로 조를 짜요.</p>
+        </section>
 
-                <div class="bg-blue-50 text-blue-800 text-sm p-3 rounded-lg mb-4 flex gap-2 items-start">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-                    <div>
-                        <strong>입력 규칙:</strong> 아래에는 <code>이름 시작시간-종료시간</code> 형식으로 적어주세요. 여러 시간대 입력도 가능합니다.<br/>
-                        <span class="text-gray-500 text-xs">(예: 김민정 08:30-10:00, 11:00-12:30) ※ 성별은 <span class="text-blue-600 font-bold">[사전 명단 설정]</span>에서 확인합니다.</span>
-                    </div>
-                </div>
+        <section class="card">
+            <div class="card-head" style="margin-bottom:12px">
+                <div class="card-title">공강 시간</div>
+            </div>
+            <textarea
+                id="inputText"
+                rows="8"
+                class="field"
+                style="min-height:200px"
+                placeholder="김민정 08:30-10:00&#13;&#10;오유리 08:30-09:30, 13:00-15:00&#13;&#10;이서윤 08:30-09:00"
+            ></textarea>
+            <p class="helper"><b style="color:var(--t2)">이름 시작-끝</b> 형식으로 한 줄에 한 명씩 적어주세요. 여러 시간대는 쉼표로 이어서 적으면 돼요. 성별은 <button type="button" onclick="document.getElementById('openModalBtn').click()" style="color:var(--accent-text);font-weight:600">명단 관리</button>에 등록된 정보를 써요.</p>
+            <p id="errorMsg" class="hidden notice notice-danger" style="margin-top:12px"></p>
 
-                <div class="mb-4 flex items-center justify-between bg-gray-50 p-3 rounded-xl border border-gray-200">
-                    <label for="minOverlap" class="text-sm font-bold text-gray-700 flex items-center gap-2">
-                        ⏱️ 최소 교집합 시간
-                        <span class="text-xs font-normal text-gray-500 hidden sm:inline">이 시간 이상 겹쳐야 한 조가 됩니다.</span>
-                    </label>
-                    <select id="minOverlap" class="p-2 text-sm border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-orange-400 bg-white">
-                        <option value="10">10분 이상</option>
-                        <option value="20">20분 이상</option>
-                        <option value="30" selected>30분 이상</option>
-                        <option value="60">1시간 이상</option>
-                    </select>
-                </div>
+            <div class="divider"></div>
 
-                <label class="block text-sm font-bold text-gray-700 mb-1">🕒 공강 시간 입력 (이름 시간)</label>
-                <textarea
-                    id="inputText"
-                    class="w-full flex-grow min-h-[180px] p-4 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-400 focus:border-transparent outline-none resize-none font-mono text-sm"
-                    placeholder="여기에 복사한 텍스트를 붙여넣으세요...&#13;&#10;&#13;&#10;김민정 08:30-10:00&#13;&#10;오유리 08:30-09:30&#13;&#10;이서윤 08:30-09:00"
-                ></textarea>
+            <div class="label" style="margin-bottom:4px">최소 겹치는 시간</div>
+            <p class="helper" style="margin:0 0 12px">이 시간 이상 함께 비어 있어야 한 조가 돼요.</p>
+            <input type="hidden" id="minOverlap" value="30">
+            <div class="seg" id="overlapSeg">
+                <button type="button" data-v="10">10분</button>
+                <button type="button" data-v="20">20분</button>
+                <button type="button" data-v="30" class="is-active">30분</button>
+                <button type="button" data-v="60">1시간</button>
+            </div>
+        </section>
 
-                <p id="errorMsg" class="hidden text-red-500 text-sm mt-3 font-medium"></p>
-
-                <button
-                    id="generateBtn"
-                    class="mt-4 w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-xl transition-colors shadow-md flex justify-center items-center gap-2"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-                    팀 편성하기
+        <section class="card" id="resultCard">
+            <div class="card-head">
+                <div class="card-title">편성 결과</div>
+                <button id="copyBtn" type="button" disabled class="btn btn-sm btn-weak">
+                    <span id="copyIcon" style="display:inline-flex">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    </span>
+                    <span id="copyText">복사하기</span>
                 </button>
             </div>
+            <textarea
+                id="outputText"
+                readonly
+                rows="12"
+                class="output"
+                style="min-height:200px"
+                placeholder="아래 [팀 편성하기]를 누르면 결과가 여기에 나와요."
+            ></textarea>
 
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-orange-100 flex flex-col h-full">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-lg font-bold flex items-center gap-2">
-                        ✨ 편성 결과
-                    </h2>
-                    <button
-                        id="copyBtn"
-                        disabled
-                        class="text-sm px-4 py-2 rounded-full font-medium flex items-center gap-2 transition-all bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    >
-                        <span id="copyIcon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                        </span>
-                        <span id="copyText">복사하기</span>
-                    </button>
-                </div>
-
-                <textarea
-                    id="outputText"
-                    readonly
-                    class="w-full flex-grow min-h-[300px] p-4 bg-gray-50 border border-gray-200 rounded-xl outline-none resize-none text-sm whitespace-pre-wrap font-sans"
-                    placeholder="편성 결과가 여기에 표시됩니다."
-                ></textarea>
-
-                <div id="unassignedContainer" class="hidden mt-4 p-4 bg-red-50 border border-red-100 rounded-xl">
-                    <h3 id="unassignedTitle" class="text-sm font-bold text-red-700 mb-2">⚠️ 편성되지 못한 인원 (0명)</h3>
-                    <p class="text-xs text-red-600 mb-2">모든 제출 시간대에서 조건(성별, 시간 부족 등)을 만족하지 못해 제외된 명단입니다.</p>
-                    <div id="unassignedList" class="flex flex-wrap gap-2">
-                        </div>
-                </div>
+            <div id="unassignedContainer" class="hidden notice notice-danger" style="margin-top:12px">
+                <h3 id="unassignedTitle" style="font-weight:700;font-size:15px">편성되지 못한 인원 (0명)</h3>
+                <p style="font-size:13px;margin:4px 0 10px;opacity:.85">성별 조건이나 겹치는 시간이 부족해 조에 들어가지 못했어요.</p>
+                <div id="unassignedList" class="flex flex-wrap gap-2"></div>
             </div>
-        </div>
+        </section>
 
-        <div class="bg-white/60 p-5 rounded-xl text-sm text-gray-600 max-w-3xl mx-auto">
-            <p class="font-bold text-gray-800 mb-2">💡 편성 규칙 적용 내역:</p>
-            <ul class="list-disc pl-5 space-y-1">
-                <li>조원은 <strong>최소 2명에서 최대 3명</strong>으로 구성됩니다.</li>
-                <li><strong>남1+여1 (불가)</strong> 조건을 엄격하게 적용했습니다. (2인조는 오직 동성팀만 결성됩니다)</li>
-                <li><strong>혼성 팀 결성이 1순위</strong>입니다. 다만 혼성 위주로 짜서 편성되지 못하는 인원이 생기면, <strong>그 인원까지 편성되도록 팀 수를 최대화</strong>합니다. (우선순위: 낙오자 최소화 → 혼성팀 수 → 팀 수 → 겹치는 시간)</li>
-                <li><strong>넓게 적은 공강 하나도 자동으로 쪼개집니다.</strong> 예를 들어 15:00-18:00을 적으면 15:00-16:00 팀에 배정된 뒤 남는 16:00-18:00이 다시 매칭에 투입되어 다른 팀에도 들어갈 수 있습니다. (남는 시간이 최소 교집합 시간 이상일 때만, 같은 사람들끼리 중복 팀은 안 만듦)</li>
-                <li>마지막에 남은 자투리 인원들은 <strong>동성(남남/여여) 2인팀</strong>으로 추가 구제 편성하여 낙오자를 최소화합니다.</li>
+        <details class="card fold">
+            <summary>
+                <span class="card-title" style="font-size:17px">편성 규칙 보기</span>
+                <svg class="chev" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <ul style="margin-top:16px;font-size:14px;line-height:1.7;color:var(--t2)" class="space-y-3">
+                <li><b style="color:var(--t1)">한 조는 2~3명</b>이에요.</li>
+                <li><b style="color:var(--t1)">남1·여1 2인조는 만들지 않아요.</b> 2인조는 같은 성별끼리만 묶어요.</li>
+                <li><b style="color:var(--t1)">혼성 3인조를 먼저</b> 만들어요. 다만 그 때문에 빠지는 사람이 생기면 모두 편성되도록 조 수를 늘려요. (빠지는 사람 최소화 → 혼성 조 수 → 조 수 → 겹치는 시간 순)</li>
+                <li><b style="color:var(--t1)">넓게 적은 공강은 나눠서</b> 써요. 15:00-18:00을 적으면 15:00-16:00 조에 들어간 뒤 남은 16:00-18:00으로 다른 조에도 들어갈 수 있어요. (남은 시간이 최소 겹치는 시간 이상일 때만, 같은 사람끼리 중복 조는 안 만들어요)</li>
+                <li>마지막에 남은 사람은 <b style="color:var(--t1)">같은 성별 2인조</b>로 한 번 더 묶어요.</li>
             </ul>
+        </details>
+    </main>
+
+    <div class="bottom-cta">
+        <div class="bottom-cta-inner">
+            <button id="generateBtn" type="button" class="btn btn-primary btn-lg">팀 편성하기</button>
         </div>
-        
     </div>
 
-    <div id="memberModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4 transition-opacity">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col">
-            <div class="bg-blue-50 p-4 border-b border-blue-100 flex justify-between items-center">
-                <h3 class="text-lg font-bold text-blue-800 flex items-center gap-2">
-                    📋 사전 명단 관리
-                </h3>
-                <button id="closeModalBtn" class="text-gray-500 hover:text-gray-800 transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    <div id="memberModal" class="sheet-backdrop hidden">
+        <div class="sheet">
+            <div class="sheet-handle"></div>
+            <div style="padding:20px 24px 8px" class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="card-title" style="font-size:21px">사전 명단</h3>
+                    <p class="card-sub">이름과 성별을 등록해 두면 편성할 때 써요.</p>
+                </div>
+                <button id="closeModalBtn" type="button" class="icon-btn" aria-label="닫기">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
-            
-            <div class="bg-gray-100 p-4 border-b border-gray-200 text-sm">
-                <details class="group">
-                    <summary class="font-bold text-gray-700 cursor-pointer flex justify-between items-center outline-none select-none">
-                        <span class="flex items-center gap-2">☁️ Supabase DB 연동 <span class="font-normal text-xs text-gray-500">(연동 완료)</span></span>
-                        <span class="text-gray-400 group-open:rotate-180 transition-transform">▼</span>
+
+            <div style="padding:12px 24px;overflow-y:auto" class="flex-1">
+                <label class="label" for="memberListText">한 줄에 한 명씩 <span style="color:var(--t3);font-weight:500">예: 김민정 여</span></label>
+                <textarea
+                    id="memberListText"
+                    rows="10"
+                    class="field"
+                    style="min-height:240px"
+                    placeholder="김민정 여&#13;&#10;홍길동 남"
+                >이서윤 여&#13;&#10;오유리 여&#13;&#10;김민정 여&#13;&#10;송채이 여&#13;&#10;최혜민 여&#13;&#10;강은서 여&#13;&#10;박지훈 남&#13;&#10;최동현 남&#13;&#10;김철수 남&#13;&#10;이영희 여&#13;&#10;홍길동 남</textarea>
+                <p class="helper">이 기기에 자동 저장되고, 저장 버튼을 누르면 DB에도 저장돼요.</p>
+
+                <details class="fold" style="margin-top:16px;background:var(--fill);border-radius:16px;padding:14px 16px">
+                    <summary>
+                        <span style="font-size:14px;font-weight:600;color:var(--t2)">DB 연동 설정 <span style="font-weight:500;color:var(--ok)">· 연결됨</span></span>
+                        <svg class="chev" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                     </summary>
-                    <div class="mt-3 space-y-2">
-                        <input id="supaUrl" type="text" placeholder="Supabase Project URL" class="w-full p-2 border border-gray-300 rounded outline-none focus:ring-1 focus:ring-blue-500 text-xs font-mono">
-                        <input id="supaKey" type="password" placeholder="Supabase Anon Key" class="w-full p-2 border border-gray-300 rounded outline-none focus:ring-1 focus:ring-blue-500 text-xs font-mono">
-                        <div class="flex justify-between items-center mt-2 pt-1">
-                            <p class="text-[10px] text-gray-500 w-2/3 leading-tight">※ <code>members2</code> 테이블 필요<br/>(컬럼: <code>name</code>(PK), <code>gender</code>)</p>
-                            <button id="supaLoadBtn" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold py-1.5 px-3 rounded text-xs transition-colors shadow-sm">
-                                DB에서 불러오기
-                            </button>
+                    <div class="space-y-2" style="margin-top:12px">
+                        <input id="supaUrl" type="text" placeholder="Supabase Project URL" class="field" style="background:#fff;font-size:13px;padding:10px 12px;font-family:ui-monospace,monospace">
+                        <input id="supaKey" type="password" placeholder="Supabase Anon Key" class="field" style="background:#fff;font-size:13px;padding:10px 12px;font-family:ui-monospace,monospace">
+                        <div class="flex items-center justify-between gap-2" style="padding-top:4px">
+                            <p style="font-size:12px;color:var(--t3)">members2 테이블 (name, gender)</p>
+                            <button id="supaLoadBtn" type="button" class="btn btn-sm" style="background:#fff;color:var(--t2)">DB에서 불러오기</button>
                         </div>
                     </div>
                 </details>
             </div>
 
-            <div class="p-5 flex-grow flex flex-col">
-                <p class="text-sm text-gray-600 mb-3">
-                    이름과 성별을 미리 등록해두세요. 브라우저에 자동 저장되며, Supabase 연동 시 DB에도 저장됩니다.
-                </p>
-                <label class="block text-xs font-bold text-gray-500 mb-1">형식: 이름 성별 (예: 김민정 여)</label>
-                <textarea
-                    id="memberListText"
-                    class="w-full flex-grow min-h-[200px] p-4 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-400 focus:border-transparent outline-none resize-none font-mono text-sm bg-gray-50"
-                    placeholder="김민정 여&#13;&#10;홍길동 남"
-                >이서윤 여&#13;&#10;오유리 여&#13;&#10;김민정 여&#13;&#10;송채이 여&#13;&#10;최혜민 여&#13;&#10;강은서 여&#13;&#10;박지훈 남&#13;&#10;최동현 남&#13;&#10;김철수 남&#13;&#10;이영희 여&#13;&#10;홍길동 남</textarea>
-            </div>
-            <div class="p-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
-                <button id="saveModalBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-xl transition-colors shadow-sm flex items-center gap-2">
-                    저장 및 닫기
-                </button>
+            <div style="padding:12px 24px 20px">
+                <button id="saveModalBtn" type="button" class="btn btn-primary btn-lg">저장하기</button>
             </div>
         </div>
     </div>
@@ -288,7 +352,7 @@
                 }
                 
                 if (records.length > 0) {
-                    saveModalBtn.textContent = 'DB 연동 저장 중...';
+                    saveModalBtn.textContent = '저장 중...';
                     saveModalBtn.disabled = true;
                     try {
                         const { error } = await client.from('members2').upsert(records, { onConflict: 'name' });
@@ -299,7 +363,7 @@
                     } catch(e) {
                         console.error(e);
                     } finally {
-                        saveModalBtn.textContent = '저장 및 닫기';
+                        saveModalBtn.textContent = '저장하기';
                         saveModalBtn.disabled = false;
                     }
                 }
@@ -597,13 +661,13 @@
             outputTextElement.value = result;
 
             copyBtn.disabled = false;
-            copyBtn.className = "text-sm px-4 py-2 rounded-full font-medium flex items-center gap-2 transition-all bg-gray-100 text-gray-700 hover:bg-gray-200";
+            copyBtn.className = "btn btn-sm btn-weak";
 
             if (currentUnassigned.length > 0) {
-                unassignedTitle.textContent = `⚠️ 편성되지 못한 인원 (${currentUnassigned.length}건)`;
+                unassignedTitle.textContent = `편성되지 못한 인원 (${currentUnassigned.length}건)`;
                 unassignedList.innerHTML = currentUnassigned.map(p => 
-                    `<span class="text-xs bg-white px-2 py-1 rounded border border-red-200 text-red-600">
-                        ${p.name}(${p.gender}) ${p.time.originalStr}
+                    `<span class="chip" style="background:#fff;font-size:13px;height:30px">
+                        <b>${p.name}</b><span style="color:var(--t3)">${p.gender} · ${p.time.originalStr}</span>
                     </span>`
                 ).join('');
                 unassignedContainer.classList.remove('hidden');
@@ -619,13 +683,13 @@
             if (!outputText) return;
             
             const setCopiedState = () => {
-                copyBtn.className = "text-sm px-4 py-2 rounded-full font-medium flex items-center gap-2 transition-all bg-green-100 text-green-700";
+                copyBtn.className = "btn btn-sm btn-weak is-done";
                 copyIcon.style.display = 'none';
                 copyText.textContent = '복사 완료!';
                 
                 setTimeout(() => {
-                    copyBtn.className = "text-sm px-4 py-2 rounded-full font-medium flex items-center gap-2 transition-all bg-gray-100 text-gray-700 hover:bg-gray-200";
-                    copyIcon.style.display = 'inline-block';
+                    copyBtn.className = "btn btn-sm btn-weak";
+                    copyIcon.style.display = 'inline-flex';
                     copyText.textContent = '복사하기';
                 }, 2000);
             };
@@ -655,17 +719,34 @@
             document.body.removeChild(textArea);
         };
 
-        generateBtn.addEventListener('click', handleGenerate);
+        generateBtn.addEventListener('click', () => {
+            handleGenerate();
+            if (outputTextElement.value) {
+                outputTextElement.style.height = 'auto';
+                outputTextElement.style.height = (outputTextElement.scrollHeight + 4) + 'px';
+            }
+            if (errorMsgElement.classList.contains('hidden') && outputTextElement.value) {
+                document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else if (!errorMsgElement.classList.contains('hidden')) {
+                errorMsgElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
         copyBtn.addEventListener('click', handleCopy);
+
+        // 최소 겹치는 시간 선택 버튼
+        const overlapSeg = document.getElementById('overlapSeg');
+        overlapSeg.querySelectorAll('button').forEach(b => {
+            b.addEventListener('click', () => {
+                document.getElementById('minOverlap').value = b.dataset.v;
+                overlapSeg.querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b));
+            });
+        });
     </script>
 
-    <!-- 앱 설치 버튼 (PWA) -->
-    <button id="pwaInstallBtn" type="button" style="display:none;position:fixed;right:16px;bottom:16px;z-index:9999;align-items:center;gap:6px;padding:10px 16px;border:none;border-radius:9999px;background:#ea580c;color:#fff;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer">
-        <span aria-hidden="true">⬇</span> 앱 설치
-    </button>
-    <div id="pwaIosHint" style="display:none;position:fixed;left:12px;right:12px;bottom:16px;z-index:9999;padding:12px 40px 12px 14px;border-radius:14px;background:#111827;color:#fff;font-size:13px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.25)">
-        아이폰에서는 Safari 하단의 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르면 앱처럼 설치돼요.
-        <button type="button" id="pwaIosClose" aria-label="닫기" style="position:absolute;top:6px;right:8px;background:none;border:none;color:#9ca3af;font-size:20px;cursor:pointer">×</button>
+    <!-- 아이폰 설치 안내 (PWA) -->
+    <div id="pwaIosHint" style="display:none" class="toast-pill" role="status">
+        <span>Safari <b>공유(□↑)</b> → <b>홈 화면에 추가</b>로 설치할 수 있어요</span>
+        <button type="button" id="pwaIosClose" aria-label="닫기" style="margin-left:4px;color:#b0b8c1;font-size:20px;line-height:1">×</button>
     </div>
     <script>
     (function () {
@@ -690,7 +771,7 @@
         var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         var hint = document.getElementById('pwaIosHint');
         if (isIos && !localStorage.getItem('pwaIosHintClosed')) {
-            hint.style.display = 'block';
+            hint.style.display = 'flex';
             document.getElementById('pwaIosClose').addEventListener('click', function () {
                 hint.style.display = 'none';
                 localStorage.setItem('pwaIosHintClosed', '1');
