@@ -82,6 +82,7 @@
             .notice { border-radius: 16px; padding: 16px; font-size: 14px; line-height: 1.6; }
             .notice-danger { background: var(--danger-weak); color: #c0303c; }
             .notice-info { background: var(--fill); color: var(--t2); }
+            .notice-warn { background: #fff8e6; color: #8a5a00; }
             .chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 10px; background: var(--fill); font-size: 14px; color: var(--t1); }
             .divider { height: 1px; background: var(--line); margin: 20px 0; }
             .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
@@ -130,7 +131,8 @@
                 placeholder="김민정 08:30-10:00&#13;&#10;오유리 08:30-09:30, 13:00-15:00&#13;&#10;이서윤 08:30-09:00"
             ></textarea>
             <p class="helper"><b style="color:var(--t2)">이름 시작-끝</b> 형식으로 한 줄에 한 명씩 적어주세요. 여러 시간대는 쉼표로 이어서 적으면 돼요. 성별은 <button type="button" onclick="document.getElementById('openModalBtn').click()" style="color:var(--accent-text);font-weight:600">명단 관리</button>에 등록된 정보를 써요.</p>
-            <p id="errorMsg" class="hidden notice notice-danger" style="margin-top:12px"></p>
+            <p id="errorMsg" class="hidden notice notice-danger" style="margin-top:12px;white-space:pre-line"></p>
+            <p id="warnMsg" class="hidden notice notice-warn" style="margin-top:12px;white-space:pre-line"></p>
 
             <div class="divider"></div>
 
@@ -213,7 +215,7 @@
                     class="field"
                     style="min-height:240px"
                     placeholder="김민정 여&#13;&#10;홍길동 남"
-                >이서윤 여&#13;&#10;오유리 여&#13;&#10;김민정 여&#13;&#10;송채이 여&#13;&#10;최혜민 여&#13;&#10;강은서 여&#13;&#10;박지훈 남&#13;&#10;최동현 남&#13;&#10;김철수 남&#13;&#10;이영희 여&#13;&#10;홍길동 남</textarea>
+                ></textarea>
                 <p class="helper">이 기기에 자동 저장되고, 저장 버튼을 누르면 DB에도 저장돼요.</p>
 
                 <details class="fold" style="margin-top:16px;background:var(--fill);border-radius:16px;padding:14px 16px">
@@ -248,6 +250,7 @@
         const inputTextElement = document.getElementById('inputText');
         const outputTextElement = document.getElementById('outputText');
         const errorMsgElement = document.getElementById('errorMsg');
+        const warnMsgElement = document.getElementById('warnMsg');
         const generateBtn = document.getElementById('generateBtn');
         const copyBtn = document.getElementById('copyBtn');
         const copyIcon = document.getElementById('copyIcon');
@@ -300,24 +303,31 @@
             return null;
         };
 
+        // 명단 텍스트 → { 이름: 성별 } (같은 이름이 여러 번 있으면 마지막 것 사용)
+        const parseMembers = (text) => {
+            const dict = {};
+            const re = /([가-힣a-zA-Z]+)\s*(남|여)/g;
+            let m;
+            while ((m = re.exec(text)) !== null) dict[m[1]] = m[2];
+            return dict;
+        };
+
+        // DB(members2)에서 명단 가져오기 → 성공 시 텍스트 반환, 비어 있으면 ''
+        const fetchMembersFromDb = async () => {
+            const client = getSupaClient();
+            if (!client) throw new Error('Supabase URL과 Anon Key를 모두 입력해주세요.');
+            const { data, error } = await client.from('members2').select('name, gender').order('name');
+            if (error) throw error;
+            return (data || []).map(m => `${m.name} ${m.gender}`).join('\n');
+        };
+
         // Supabase에서 명단 불러오기
         supaLoadBtn.addEventListener('click', async () => {
-            const client = getSupaClient();
-            if (!client) {
-                alert('Supabase URL과 Anon Key를 모두 입력해주세요.');
-                return;
-            }
-            
             try {
                 supaLoadBtn.textContent = '불러오는 중...';
                 supaLoadBtn.disabled = true;
-                
-                const { data, error } = await client.from('members2').select('name, gender');
-                
-                if (error) throw error;
-                
-                if (data && data.length > 0) {
-                    const text = data.map(m => `${m.name} ${m.gender}`).join('\n');
+                const text = await fetchMembersFromDb();
+                if (text) {
                     memberListTextElement.value = text;
                     localStorage.setItem('gonggang_member_list', text);
                     alert('DB에서 명단을 성공적으로 불러왔습니다!');
@@ -333,6 +343,16 @@
             }
         });
 
+        // 이 기기에 저장된 명단이 없으면(새 휴대폰, 홈 화면 앱 등) DB 명단을 자동으로 가져온다
+        if (!memberListTextElement.value.trim() && window.supabase) {
+            fetchMembersFromDb().then(text => {
+                if (text && !memberListTextElement.value.trim()) {
+                    memberListTextElement.value = text;
+                    localStorage.setItem('gonggang_member_list', text);
+                }
+            }).catch(err => console.warn('명단 자동 불러오기 실패:', err));
+        }
+
         memberListTextElement.addEventListener('input', (e) => {
             localStorage.setItem('gonggang_member_list', e.target.value);
         });
@@ -344,12 +364,8 @@
             
             const client = getSupaClient();
             if (client) {
-                const memberRegex = /([가-힣a-zA-Z]+)\s*(남|여)/g;
-                let mMatch;
-                const records = [];
-                while ((mMatch = memberRegex.exec(text)) !== null) {
-                    records.push({ name: mMatch[1], gender: mMatch[2] });
-                }
+                const dict = parseMembers(text);
+                const records = Object.entries(dict).map(([name, gender]) => ({ name, gender }));
                 
                 if (records.length > 0) {
                     saveModalBtn.textContent = '저장 중...';
@@ -359,6 +375,14 @@
                         if (error) {
                             console.error('Supabase 저장 에러:', error);
                             alert('DB 동기화 중 오류가 발생했습니다.\n' + error.message);
+                        } else {
+                            // 명단에서 지운 사람은 DB에서도 지운다 (members2는 이 앱만 사용)
+                            const { data: dbRows } = await client.from('members2').select('name');
+                            const removed = (dbRows || []).map(r => r.name).filter(n => !(n in dict));
+                            if (removed.length > 0) {
+                                const { error: delErr } = await client.from('members2').delete().in('name', removed);
+                                if (delErr) console.warn('DB에서 지운 인원 삭제 실패:', delErr);
+                            }
                         }
                     } catch(e) {
                         console.error(e);
@@ -423,8 +447,29 @@
             }
         };
 
+        const showWarn = (msg) => {
+            warnMsgElement.textContent = msg || '';
+            warnMsgElement.classList.toggle('hidden', !msg);
+        };
+
+        // 줄 앞의 글머리(-, •, 1., 2) 등)와 공백 제거
+        const stripBullet = (line) => line.replace(/^[\s\-–—•·*∙◦▪►>\d.)\]]+/, '');
+
+        // 같은 사람의 겹치거나 이어지는 시간대를 하나로 합침 (중복 입력 → 같은 시간 두 팀 배정 방지)
+        const mergeIntervals = (list) => {
+            const sorted = list.slice().sort((a, b) => a.start - b.start);
+            const out = [];
+            for (const iv of sorted) {
+                const last = out[out.length - 1];
+                if (last && iv.start <= last.end) last.end = Math.max(last.end, iv.end);
+                else out.push({ start: iv.start, end: iv.end });
+            }
+            return out;
+        };
+
         const handleGenerate = () => {
             showError('');
+            showWarn('');
             const memberText = memberListTextElement.value;
             const inputText = inputTextElement.value;
             
@@ -433,62 +478,97 @@
                 return;
             }
 
-            const memberDict = {};
-            const memberRegex = /([가-힣a-zA-Z]+)\s*(남|여)/g;
-            let mMatch;
-            while ((mMatch = memberRegex.exec(memberText)) !== null) {
-                memberDict[mMatch[1]] = mMatch[2];
-            }
-
-            const timeUnitPool = [];
-            const lines = inputText.split('\n');
-            const missingGenders = new Set();
+            const memberDict = parseMembers(memberText);
             const minOverlap = parseInt(document.getElementById('minOverlap').value, 10);
-            
-            for (const line of lines) {
-                if (!line.trim()) continue;
-                
+
+            // 시간 구분기호: - ~ – — 〜 ～ (앞뒤 공백 허용)
+            const timeRegex = /(\d{1,2})\s*[:시]\s*(\d{2})\s*분?\s*[~\-–—〜～]\s*(\d{1,2})\s*[:시]\s*(\d{2})/g;
+            const personTimes = new Map();   // 이름 → [{start,end}]
+            const missingGenders = new Set();
+            const badTimes = [];
+            const noTimeNames = [];
+
+            for (const rawLine of inputText.split('\n')) {
+                const line = stripBullet(rawLine).trim();
+                if (!line) continue;
+
                 const nameMatch = line.match(/^([가-힣a-zA-Z]+)/);
                 if (!nameMatch) continue;
                 const name = nameMatch[1];
-                const gender = memberDict[name];
-                
-                if (!gender) {
+
+                const times = [];
+                let t;
+                timeRegex.lastIndex = 0;
+                while ((t = timeRegex.exec(line)) !== null) {
+                    const [sh, sm, eh, em] = [t[1], t[2], t[3], t[4]].map(v => parseInt(v, 10));
+                    const label = `${t[1]}:${t[2]}-${t[3]}:${t[4]}`;
+                    const start = sh * 60 + sm, end = eh * 60 + em;
+                    if (sh > 24 || eh > 24 || sm >= 60 || em >= 60 || end > 24 * 60 || end <= start) {
+                        badTimes.push(`${name} ${label}`);
+                        continue;
+                    }
+                    times.push({ start, end });
+                }
+
+                if (times.length === 0) {
+                    // 시간이 없는 줄: 명단에 있는 사람이면 알려주고, 아니면 제목/인사말로 보고 무시
+                    if (memberDict[name] && !badTimes.some(b => b.startsWith(name + ' '))) noTimeNames.push(name);
+                    continue;
+                }
+                if (!memberDict[name]) {
                     missingGenders.add(name);
                     continue;
                 }
-
-                const timeRegex = /(\d{1,2}:\d{2})\s*[~-]\s*(\d{1,2}:\d{2})/g;
-                let tMatch;
-                while ((tMatch = timeRegex.exec(line)) !== null) {
-                    timeUnitPool.push({
-                        id: Math.random().toString(36).substr(2, 9),
-                        name: name,
-                        gender: gender,
-                        time: {
-                            start: timeToMinutes(tMatch[1]),
-                            end: timeToMinutes(tMatch[2]),
-                            originalStr: `${tMatch[1]}-${tMatch[2]}`
-                        }
-                    });
-                }
+                if (!personTimes.has(name)) personTimes.set(name, []);
+                personTimes.get(name).push(...times);
             }
 
+            const errors = [];
             if (missingGenders.size > 0) {
-                showError(`사전 명단에 다음 인원의 성별 정보가 없습니다: ${Array.from(missingGenders).join(', ')}`);
+                errors.push(`명단에 성별 정보가 없는 이름이 있어요: ${Array.from(missingGenders).join(', ')}\n(명단 관리에서 추가하거나 이름 오타를 확인해주세요)`);
+            }
+            if (badTimes.length > 0) {
+                errors.push(`시간이 잘못된 줄이 있어요: ${badTimes.join(', ')}\n(끝나는 시간이 시작보다 늦어야 해요)`);
+            }
+            if (errors.length > 0) {
+                showError(errors.join('\n\n'));
                 return;
             }
+
+            const timeUnitPool = [];
+            const originalTimes = new Map();
+            let uid = 0;
+            personTimes.forEach((list, name) => {
+                const merged = mergeIntervals(list);
+                originalTimes.set(name, merged.map(iv => `${minutesToTime(iv.start)}-${minutesToTime(iv.end)}`).join(', '));
+                merged.forEach(iv => {
+                    timeUnitPool.push({
+                        id: ++uid,
+                        name: name,
+                        gender: memberDict[name],
+                        time: { start: iv.start, end: iv.end, originalStr: `${minutesToTime(iv.start)}-${minutesToTime(iv.end)}` }
+                    });
+                });
+            });
 
             if (timeUnitPool.length === 0) {
                 showError('형식에 맞는 데이터가 없습니다. (예: 김민정 08:30-10:00)');
                 return;
             }
+            if (noTimeNames.length > 0) {
+                showWarn(`시간이 없어서 빠진 사람: ${[...new Set(noTimeNames)].join(', ')}`);
+            }
+
+            const allNames = [...personTimes.keys()];
+            const overlapLen = (a, b) => Math.min(a.time.end, b.time.end) - Math.max(a.time.start, b.time.start);
 
             // 시뮬레이션 매칭 알고리즘 시작
-            let bestResult = { formedGroups: [], unassigned: [...timeUnitPool], teamCount: 0, unassignedCount: timeUnitPool.length, totalOverlap: 0, mixedGroupCount: 0 };
-            const NUM_ITERATIONS = 500;
+            let bestResult = null;
+            const MAX_ITERATIONS = 500, MIN_ITERATIONS = 40, TIME_BUDGET_MS = 1200;
+            const t0 = Date.now();
 
-            for (let iter = 0; iter < NUM_ITERATIONS; iter++) {
+            for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
+                if (iter >= MIN_ITERATIONS && Date.now() - t0 > TIME_BUDGET_MS) break;
                 let currentPool = [...timeUnitPool];
                 // 짝수 회차: 2인팀 우선(팀 수 최대화) / 홀수 회차: 3인팀 우선(낙오자 최소화)
                 const preferPairs = (iter % 2 === 0);
@@ -506,16 +586,19 @@
                 while (currentPool.length > 0) {
                     let p1 = currentPool.shift();
                     let validGroups = [];
+
+                    // p1과 충분히 겹치는 다른 사람만 후보로 (3인 조합 탐색량을 크게 줄임)
+                    const cand = currentPool.filter(u => u.name !== p1.name && overlapLen(p1, u) >= minOverlap);
                     
-                    for (let i = 0; i < currentPool.length; i++) {
-                        let g = [p1, currentPool[i]];
+                    for (let i = 0; i < cand.length; i++) {
+                        let g = [p1, cand[i]];
                         let res = isValidGroup(g, minOverlap);
                         if (res.valid) validGroups.push({ combo: g, size: 2, ...res });
                     }
                     
-                    for (let i = 0; i < currentPool.length; i++) {
-                        for (let j = i + 1; j < currentPool.length; j++) {
-                            let g = [p1, currentPool[i], currentPool[j]];
+                    for (let i = 0; i < cand.length; i++) {
+                        for (let j = i + 1; j < cand.length; j++) {
+                            let g = [p1, cand[i], cand[j]];
                             let res = isValidGroup(g, minOverlap);
                             if (res.valid) validGroups.push({ combo: g, size: 3, ...res });
                         }
@@ -560,7 +643,7 @@
                         // 한 사람이 여러 팀에 배정될 수 있게 한다. (자투리가 최소 교집합 시간 이상일 때만)
                         best.combo.forEach(m => {
                             const mkUnit = (s, e) => ({
-                                id: Math.random().toString(36).substr(2, 9),
+                                id: ++uid,
                                 name: m.name,
                                 gender: m.gender,
                                 time: { start: s, end: e, originalStr: `${minutesToTime(s)}-${minutesToTime(e)}` }
@@ -603,22 +686,27 @@
                     }
                     skipped = stillSkipped;
                 }
-                
-                let unassignedCount = skipped.length;
+
+                // 편성되지 못한 인원 = 어느 팀에도 들어가지 못한 사람 (자투리 시간만 남은 사람은 제외)
+                const assignedNames = new Set();
+                formedGroups.forEach(g => g.people.forEach(p => assignedNames.add(p.name)));
+                const unassignedNames = allNames.filter(n => !assignedNames.has(n));
+
+                let unassignedCount = unassignedNames.length;
                 let totalOverlap = formedGroups.reduce((sum, g) => sum + (g.end - g.start), 0);
                 let mixedGroupCount = formedGroups.filter(g => g.isMixed).length;
-                
                 let teamCount = formedGroups.length;
 
                 // 1순위: 낙오자 최소화(혼성 위주로 짜서 버려지는 인원 방지)
                 // → 2순위: 혼성팀 수 최대화 → 3순위: 팀 수 최대화 → 4순위: 총 교집합 시간
-                if (unassignedCount < bestResult.unassignedCount ||
+                if (!bestResult ||
+                   unassignedCount < bestResult.unassignedCount ||
                    (unassignedCount === bestResult.unassignedCount && mixedGroupCount > bestResult.mixedGroupCount) ||
                    (unassignedCount === bestResult.unassignedCount && mixedGroupCount === bestResult.mixedGroupCount && teamCount > bestResult.teamCount) ||
                    (unassignedCount === bestResult.unassignedCount && mixedGroupCount === bestResult.mixedGroupCount && teamCount === bestResult.teamCount && totalOverlap > bestResult.totalOverlap)) {
                     bestResult = {
                         formedGroups: formedGroups,
-                        unassigned: skipped,
+                        unassigned: unassignedNames,
                         teamCount: teamCount,
                         unassignedCount: unassignedCount,
                         totalOverlap: totalOverlap,
@@ -664,10 +752,10 @@
             copyBtn.className = "btn btn-sm btn-weak";
 
             if (currentUnassigned.length > 0) {
-                unassignedTitle.textContent = `편성되지 못한 인원 (${currentUnassigned.length}건)`;
-                unassignedList.innerHTML = currentUnassigned.map(p => 
-                    `<span class="chip" style="background:#fff;font-size:13px;height:30px">
-                        <b>${p.name}</b><span style="color:var(--t3)">${p.gender} · ${p.time.originalStr}</span>
+                unassignedTitle.textContent = `편성되지 못한 인원 (${currentUnassigned.length}명)`;
+                unassignedList.innerHTML = currentUnassigned.map(name => 
+                    `<span class="chip" style="background:#fff;font-size:13px;height:auto;min-height:30px;flex-wrap:wrap">
+                        <b>${name}</b><span style="color:var(--t3)">${memberDict[name]} · ${originalTimes.get(name)}</span>
                     </span>`
                 ).join('');
                 unassignedContainer.classList.remove('hidden');
@@ -719,8 +807,7 @@
             document.body.removeChild(textArea);
         };
 
-        generateBtn.addEventListener('click', () => {
-            handleGenerate();
+        const afterGenerate = () => {
             if (outputTextElement.value) {
                 outputTextElement.style.height = 'auto';
                 outputTextElement.style.height = (outputTextElement.scrollHeight + 4) + 'px';
@@ -730,6 +817,22 @@
             } else if (!errorMsgElement.classList.contains('hidden')) {
                 errorMsgElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
+        };
+        generateBtn.addEventListener('click', () => {
+            if (generateBtn.disabled) return;
+            const label = generateBtn.innerHTML;
+            generateBtn.disabled = true;
+            generateBtn.textContent = '팀 편성 중...';
+            // 버튼 문구가 먼저 그려지도록 한 박자 쉬고 계산
+            setTimeout(() => {
+                try { handleGenerate(); }
+                catch (err) { console.error(err); showError('팀 편성 중 오류가 발생했어요: ' + err.message); }
+                finally {
+                    generateBtn.disabled = false;
+                    generateBtn.innerHTML = label;
+                    afterGenerate();
+                }
+            }, 30);
         });
         copyBtn.addEventListener('click', handleCopy);
 
